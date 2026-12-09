@@ -12,7 +12,15 @@ import java.sql.SQLException;
  *
  * @author acka
  */
-// Dibantu AI: implementasi design pattern Singleton untuk koneksi database MySQL SIKAS
+// Dibantu AI: implementasi design pattern Singleton beserta dokumentasi alasan pemilihannya
+/**
+ * Mengelola satu instance koneksi tunggal ke basis data MySQL db_sikas.
+ * Pattern Singleton dipilih untuk mencegah pemborosan memori dan bentrokan
+ * sesi transaksi akibat membuka banyak koneksi baru setiap kali DAO dipanggil.
+ * Dua kemungkinan nyata yang mendasari pola ini adalah kebutuhan akses bersama
+ * oleh MahasiswaDAO dan TransaksiDAO secara bersamaan serta pemulihan otomatis
+ * apabila koneksi terputus di tengah sesi.
+ */
 public class KoneksiDB {
     private static final String URL = "jdbc:mysql://localhost:3306/db_sikas";
     private static final String USER = "root";

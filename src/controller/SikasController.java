@@ -21,7 +21,7 @@ import model.Transaksi;
  *
  * @author acka
  */
-// Dibantu AI: pembuatan SikasController sebagai penghubung lapisan GUI dengan MahasiswaDAO dan TransaksiDAO
+// Dibantu AI: SikasController dengan dokumentasi JavaDoc aturan bisnis untuk Checkpoint 4
 public class SikasController {
     private final MahasiswaDAO mahasiswaDAO;
     private final TransaksiDAO transaksiDAO;
@@ -35,6 +35,16 @@ public class SikasController {
         return mahasiswaDAO.semua();
     }
 
+    /**
+     * Mendaftarkan data mahasiswa baru beserta target tunggakan kas awal ke basis data.
+     * Menolak penyimpanan apabila NIM sudah terdaftar agar tidak terjadi duplikasi kunci utama.
+     *
+     * @param nim           nomor induk mahasiswa yang bersifat unik
+     * @param nama          nama lengkap mahasiswa
+     * @param tunggakanAwal jumlah kewajiban iuran awal dalam rupiah (minimal 0)
+     * @throws SQLException   jika terjadi gangguan koneksi atau kueri pada MySQL
+     * @throws SikasException jika NIM/nama kosong, tunggakan negatif, atau NIM sudah ada
+     */
     public void tambahMahasiswa(String nim, String nama, double tunggakanAwal)
             throws SQLException, SikasException {
         if (nim == null || nim.isBlank() || nama == null || nama.isBlank()) {
@@ -60,6 +70,15 @@ public class SikasController {
         return transaksiDAO.semua();
     }
 
+    /**
+     * Menghitung saldo bersih kas kelas saat ini berdasarkan seluruh riwayat transaksi.
+     * Setiap transaksi pemasukan bernilai positif dan pengeluaran bernilai negatif
+     * sesuai polimorfisme method hitungDampakSaldo pada turunan kelas Transaksi.
+     *
+     * @return total saldo kas bersih dalam satuan rupiah; bernilai 0 jika belum ada transaksi
+     * @throws SQLException               jika gagal membaca tabel transaksi dari MySQL
+     * @throws NominalTidakValidException jika ditemukan data nominal tidak valid di basis data
+     */
     public double hitungTotalSaldo() throws SQLException, NominalTidakValidException {
         double total = 0;
         for (Transaksi t : transaksiDAO.semua()) {
@@ -68,6 +87,21 @@ public class SikasController {
         return total;
     }
 
+    /**
+     * Mencatat transaksi pemasukan iuran kas dari mahasiswa sekaligus memotong tunggakannya.
+     * Setelah transaksi tersimpan ke tabel transaksi, sisa tunggakan mahasiswa pada tabel
+     * mahasiswa otomatis berkurang sebesar nominal bayar (dan berhenti di nol jika berlebih).
+     *
+     * @param idTransaksi  kode unik transaksi pemasukan
+     * @param nim          NIM mahasiswa pembayar yang harus sudah terdaftar di sistem
+     * @param idKategori   kode kategori kas (misalnya K01)
+     * @param namaKategori nama deskriptif kategori kas
+     * @param nominal      jumlah uang yang dibayarkan (wajib lebih besar dari 0)
+     * @param metodeBayar  metode pembayaran seperti Tunai atau Transfer
+     * @param keterangan   catatan tambahan transaksi
+     * @throws SQLException   jika operasi simpan atau pembaruan tunggakan di MySQL gagal
+     * @throws SikasException jika ID kosong, NIM tidak ditemukan, atau nominal tidak valid
+     */
     public void catatPemasukan(String idTransaksi, String nim, String idKategori, String namaKategori,
                                double nominal, String metodeBayar, String keterangan)
             throws SQLException, SikasException {
@@ -101,6 +135,21 @@ public class SikasController {
         mahasiswaDAO.perbarui(mhs);
     }
 
+    /**
+     * Mencatat transaksi pengeluaran kas kelas setelah memverifikasi kecukupan saldo.
+     * Transaksi ditolak sebelum menyentuh basis data apabila nominal pengeluaran
+     * melebihi total saldo kas bersih yang tersedia saat itu.
+     *
+     * @param idTransaksi  kode unik transaksi pengeluaran
+     * @param idKategori   kode kategori pengeluaran (misalnya K02)
+     * @param namaKategori nama deskriptif kategori pengeluaran
+     * @param nominal      jumlah dana yang dikeluarkan (wajib lebih besar dari 0)
+     * @param penerima     nama toko atau pihak penerima dana
+     * @param nomorNota    nomor bukti nota/kuitansi pembayaran
+     * @param keterangan   rincian keperluan pengeluaran
+     * @throws SQLException   jika gagal menyimpan data pengeluaran ke MySQL
+     * @throws SikasException jika saldo kas tidak mencukupi, penerima kosong, atau nominal tidak valid
+     */
     public void catatPengeluaran(String idTransaksi, String idKategori, String namaKategori,
                                  double nominal, String penerima, String nomorNota, String keterangan)
             throws SQLException, SikasException {
@@ -130,6 +179,14 @@ public class SikasController {
         transaksiDAO.simpan(pengeluaran);
     }
 
+    /**
+     * Menghapus satu catatan transaksi dari basis data berdasarkan kode transaksinya.
+     * Penghapusan ini memengaruhi perhitungan total saldo kas berikutnya secara langsung.
+     *
+     * @param idTransaksi kode unik transaksi yang akan dihapus
+     * @throws SQLException   jika terjadi kesalahan penghapusan pada MySQL
+     * @throws SikasException jika parameter idTransaksi kosong atau null
+     */
     public void hapusTransaksi(String idTransaksi) throws SQLException, SikasException {
         if (idTransaksi == null || idTransaksi.isBlank()) {
             throw new SikasException("Pilih baris transaksi yang ingin dihapus.");
