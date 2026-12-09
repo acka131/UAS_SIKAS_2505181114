@@ -51,7 +51,7 @@ public class SikasFrame extends JFrame {
 
     public SikasFrame() {
         this.controller = new SikasController();
-        setTitle("SIKAS - Sistem Informasi Kas Kelas (Checkpoint 3)");
+        setTitle("SIKAS - Sistem Informasi Kas Kelas");
         setSize(920, 600);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
