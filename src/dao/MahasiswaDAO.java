@@ -67,4 +67,22 @@ public class MahasiswaDAO {
             ps.executeUpdate();
         }
     }
+
+    public Mahasiswa cariByNim(String nim) throws SQLException {
+        String sql = "SELECT nim, nama, total_tunggakan FROM mahasiswa WHERE nim = ?";
+        Connection conn = KoneksiDB.getInstance().getConnection();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nim);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new Mahasiswa(
+                        rs.getString("nim"),
+                        rs.getString("nama"),
+                        rs.getDouble("total_tunggakan")
+                    );
+                }
+            }
+        }
+        return null;
+    }
 }
